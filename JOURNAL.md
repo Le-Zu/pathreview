@@ -67,3 +67,34 @@ N/A (Documentation-only issue). Inspected source implementation in `rag/retrieve
 **Self-review confirmation:** [x] make check passes [x] make test-unit passes
 
 **Draft PR feedback received from:** none
+
+## Week 10 — Iteration & reflection
+
+### Reviewer feedback
+
+**Feedback received:** [x] Yes  [ ] No — still awaiting review
+
+**Summary of feedback:**
+The reviewer noted that the documentation is thorough and well-structured, praising the inclusion of the step-by-step worked example table and the accurate tracing of the source implementation in `rag/retriever/hybrid.py`. For improvements, the reviewer highlighted that even for documentation-focused changes, there is an opportunity to write tests. Specifically, they noted my analytical breakdown of edge cases (such as zero-division safeguards and single-source chunks) and recommended translating those edge cases directly into automated test cases or lightweight documentation validation.
+
+**Response:**
+I agree with the reviewer's feedback. As a next step, I would implement lightweight validation tests (such as automated docstring/documentation consistency checks or pytest fixtures) that parse `docs/ARCHITECTURE.md` to ensure section headings, parameter definitions (`vector_weight=0.7`, `keyword_weight=0.3`, `min_score=0.3`), and mathematical examples remain consistent with `rag/retriever/hybrid.py`. Additionally, adding unit tests that explicitly exercise the retriever's edge cases (e.g. division-by-zero denominator fallback, single-modality candidates) would permanently protect against regressions.
+
+---
+
+### Reflection
+
+**What was harder than you expected?**
+Translating the algorithmic mechanics in `rag/retriever/hybrid.py` into clear, unambiguous documentation was more challenging than anticipated. Specifically, distinguishing between max-score normalization (`raw_score / max_score`) versus traditional min-max scaling `(score - min)/(max - min)` required careful verification of the source code. Accounting for edge cases—such as chunks appearing only in vector or keyword search results, candidate pool oversampling (`2 * max_chunks`), and fallback denominators to avoid division by zero—required constructing a mathematically accurate, multi-step worked example that explains both the math and the intuition without overwhelming the reader.
+
+**What did you learn about working in a large codebase?**
+Contributing to a multi-service production codebase like PathReview demonstrated that documentation is a crucial architectural contract between subsystems (API, Ingestion, Agent, RAG, Safety). In personal projects, implementation assumptions often exist only in the developer's head, but in a shared codebase, undocumented or ambiguously documented formulas lead to misconceptions across teams and make debugging downstream components (like UI score presentation) significantly harder. I also learned the importance of strictly adhering to repo conventions, validating changes against existing workflows (`make check`, linting, typing), and tracing source implementations directly rather than guessing behavior from high-level summaries.
+
+**How did AI tools help — and where did they fall short?**
+AI tools were invaluable for rapid codebase exploration, locating relevant files across subsystems, generating initial drafts for markdown structure, and formatting complex comparison tables. However, AI tools fell short when verifying subtle mathematical edge cases and source-code fidelity. For instance, AI initially tended to assume standard min-max scaling rather than the repo's specific max-normalization formula, and it could not independently confirm whether division-by-zero safeguards evaluated to `0.0` or `1.0` without explicit inspection of `rag/retriever/hybrid.py`. Human verification was essential to calculate exact numerical values for the worked example, ensure notation consistency, and validate that the documentation accurately reflected the live runtime implementation.
+
+**What would you do differently if you started over?**
+If I started over, I would have scoped a second, code-level issue to tackle immediately after finishing this documentation PR. I initially chose Issue #36 because of a scoring-related discrepancy I noticed on the frontend (confidence percentages vs. overall evaluation score), but I couldn't properly investigate or debug it without first understanding how hybrid retrieval scoring worked under the hood. Once I completed the deep dive and documented the scoring pipeline, I realized the frontend observation was tied to a different subsystem (the evaluation/generation layer rather than retrieval blending). With that foundational knowledge in place, I would have loved to continue into fixing the downstream evaluation issue.
+
+**What are you most proud of from this module?**
+I am most proud of producing a clear, rigorous, and accessible documentation section that bridges high-level architecture with production code reality. By detailing the exact normalization formulas, configuration weights, zero safeguards, and providing a comprehensive step-by-step worked example with a ranking summary table, I created an asset that will provide immediate clarity to any engineer or reviewer working on PathReview's RAG subsystem.
